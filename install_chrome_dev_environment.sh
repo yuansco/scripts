@@ -28,8 +28,10 @@ INSTALL_CHROME_BROWSER="Y"      # Google Chrome Browser (web browser)
 INSTALL_VSCODE="Y"              # Visual Studio Code (source code editor)
 INSTALL_ANTIGRAVITY_IDE="N"     # Google Antigravity IDE (AI code editor)
 INSTALL_ANTIGRAVITY_CLI="N"     # Google Antigravity cli (AI code cli)
+INSTALL_NOVATEXT="Y"            # NovaText (source code editor)
+INSTALL_NOVATERM="Y"            # NovaTerm (terminal tool)
 INSTALL_NOTEPAD="N"             # Notepad++ (source code editor)
-INSTALL_TABBY="Y"               # Tabby (terminal tool)
+INSTALL_TABBY="N"               # Tabby (terminal tool)
 INSTALL_MINICOM="Y"             # Minicom (serial communication tool)
 INSTALL_PICOCOM="Y"             # Picocom (serial communication tool)
 INSTALL_MELD="Y"                # Meld (text compare tool)
@@ -362,6 +364,8 @@ Install Google Chrome Browser: $INSTALL_CHROME_BROWSER
 Install Visual Studio Code: $INSTALL_VSCODE
 Install Antigravity IDE: $INSTALL_ANTIGRAVITY_IDE
 Install Antigravity CLI: $INSTALL_ANTIGRAVITY_CLI
+Install NovaText: $INSTALL_NOVATEXT
+Install NovaTerm: $INSTALL_NOVATERM
 Install Notepad++: $INSTALL_NOTEPAD
 Install Tabby: $INSTALL_TABBY
 Install Minicom: $INSTALL_MINICOM
@@ -649,6 +653,24 @@ then
     LOG "Install Wine"
     sudo apt-get install -y wine
 fi
+
+
+if [[ "$INSTALL_NOVATEXT" == "Y" ]]
+then
+    LOG "Install NovaText"
+    wget $(wget -qO- https://api.github.com/repos/yuansco/NovaText/releases/latest | grep -o 'https://[^"]*\.deb' | head -n 1)
+    sudo apt install -y ./novatext_*_amd64.deb
+    rm -f ./novatext_*_amd64.deb
+fi
+
+if [[ "$INSTALL_NOVATERM" == "Y" ]]
+then
+    LOG "Install NovaTerm"
+    wget $(wget -qO- https://api.github.com/repos/yuansco/NovaTerm/releases/latest | grep -o 'https://[^"]*\.deb' | head -n 1)
+    sudo apt install -y ./nova-term_*_amd64.deb
+    rm -f ./nova-term_*_amd64.deb
+fi
+
 
 #############################################
 # Install console tool (console_tool_v2.sh)
