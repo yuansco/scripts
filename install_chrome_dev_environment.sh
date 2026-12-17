@@ -654,7 +654,6 @@ then
     sudo apt-get install -y wine
 fi
 
-
 if [[ "$INSTALL_NOVATEXT" == "Y" ]]
 then
     LOG "Install NovaText"
@@ -671,6 +670,57 @@ then
     rm -f ./nova-term_*_amd64.deb
 fi
 
+# update Ubuntu Dock
+LOG "Update Ubuntu Dock favorite apps..."
+
+dock_desktop_dirs=(
+    "/usr/share/applications"
+    "$HOME/.local/share/applications"
+    "/var/lib/snapd/desktop/applications"
+)
+
+dock_app_entries=(
+    "novaterm.desktop:$INSTALL_NOVATERM"
+    "novatext.desktop:$INSTALL_NOVATEXT"
+    "org.gnome.Nautilus.desktop:Y"
+    "google-chrome.desktop:$INSTALL_CHROME_BROWSER"
+    "code.desktop:$INSTALL_VSCODE"
+    "org.gnome.Meld.desktop:$INSTALL_MELD"
+    "org.gnome.Screenshot.desktop:$INSTALL_SCREENSHOT"
+    "org.gnome.Terminal.desktop:Y"
+    "gparted.desktop:$INSTALL_GPARTED"
+    "org.gnome.Calculator.desktop:Y"
+    "org.gnome.Settings.desktop:Y"
+    "org.gnome.SystemMonitor.desktop:Y"
+)
+
+dock_apps=()
+for entry in "${dock_app_entries[@]}"; do
+    desktop_file="${entry%%:*}"
+    install_flag="${entry#*:}"
+
+    [[ "$install_flag" == "Y" ]] || continue
+
+    for dir in "${dock_desktop_dirs[@]}"; do
+        if [[ -f "$dir/$desktop_file" ]]; then
+            dock_apps+=("'$desktop_file'")
+            break
+        fi
+    done
+done
+
+if [[ ${#dock_apps[@]} -gt 0 ]]; then
+    if command -v gsettings &> /dev/null; then
+        dock_apps_str=$(printf ", %s" "${dock_apps[@]}")
+        dock_apps_list="[${dock_apps_str:2}]"
+        LOG "Ubuntu Dock updated: $dock_apps_list"
+        gsettings set org.gnome.shell favorite-apps "$dock_apps_list"
+    else
+        LOG_W "gsettings command not found, skipping Ubuntu Dock update."
+    fi
+else
+    LOG_W "No matching desktop files found for Ubuntu Dock."
+fi
 
 #############################################
 # Install console tool (console_tool_v2.sh)

@@ -399,18 +399,22 @@ check_servo_hardware() {
 }
 
 is_servod_running() {
-    # 1. Quick check using bash built-in TCP socket
-    if (echo > /dev/tcp/127.0.0.1/9999) 2>/dev/null; then
+    # 1. check docker servod running
+    if docker ps | grep -q "servod"; then
         return 0
     fi
-    # 2. Check if port 9999 is actively listening via ss
-    if ss -tln 2>/dev/null | grep -E ':(9999)\b' &>/dev/null; then
-        return 0
-    fi
-    # 3. Fallback to lsof
-    if sudo lsof -i -P -n -w 2>/dev/null | grep -E ':(9999)\b' &>/dev/null; then
-        return 0
-    fi
+    # 2. Quick check using bash built-in TCP socket
+    #if (echo > /dev/tcp/127.0.0.1/9999) 2>/dev/null; then
+    #    return 0
+    #fi
+    # 3. Check if port 9999 is actively listening via ss
+    #if ss -tln 2>/dev/null | grep -E ':(9999)\b' &>/dev/null; then
+    #    return 0
+    #fi
+    # 4. Fallback to lsof
+    #if sudo lsof -i -P -n -w 2>/dev/null | grep -E ':(9999)\b' &>/dev/null; then
+    #    return 0
+    #fi
     return 1
 }
 
@@ -507,17 +511,30 @@ open_console_port() {
         local now
         now=$(date +"%Y-%m-%d_%H-%M-%S")
         local log_file="log_${label}_${now}.txt"
+        local log_path="./$log_file"
         LOG "Session log will be saved to ~/$log_file"
 
+        # Pre-create log file with user ownership so root does not create a write-protected file
+        mkdir -p "$(dirname "$log_path")"
+        touch "$log_path"
+        chmod 664 "$log_path"
+
         if $use_minicom; then
-            LOG_C sudo minicom -D "$port" -C "$HOME/$log_file"
+            LOG_C sudo minicom -D "$port" -C "$log_path"
         else
-            LOG_C sudo picocom "$port" -g "$HOME/$log_file"
-            # Strip ANSI escape sequences from captured log
-            if [[ -f "$HOME/$log_file" ]]; then
-                sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' "$HOME/$log_file" > "$HOME/${log_file}.clean"
-                mv "$HOME/${log_file}.clean" "$HOME/$log_file"
+            LOG_C sudo picocom "$port" -g "$log_path"
+        fi
+
+        # Ensure correct ownership and strip ANSI escape sequences
+        if [[ -f "$log_path" ]]; then
+            sudo chown "$(id -un):$(id -gn)" "$log_path" 2>/dev/null || true
+            local tmp_clean="${log_path}.clean"
+            if sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' "$log_path" > "$tmp_clean" 2>/dev/null; then
+                mv -f "$tmp_clean" "$log_path"
+            else
+                rm -f "$tmp_clean"
             fi
+            LOG "Log saved successfully: $log_file"
         fi
     else
         if $use_minicom; then
